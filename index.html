@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pewex Smart Tracker - Gabriel</title>
+    
+    <!-- Bootstrap 5.3.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    
+    <!-- LINK FISSA-EXPORT: Libreria Excel completa -->
+    <!-- LINK EXCEL RIPRISTINATO (Versione Completa) -->
+    <script src="https://cdnjs.cloudflare.com"></script>
+
+    <style>
+        body { background: #f0f2f5; min-height: 100vh; display: flex; flex-direction: column; font-family: system-ui; }
+        .main-card { border: none; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); background: white; }
+        .btn-action { height: 75px; font-weight: 800; border-radius: 15px; font-size: 1.25rem; transition: 0.2s; }
+        .btn-action:active { transform: scale(0.95); }
+        .badge-time { font-family: monospace; font-size: 0.9rem; }
+        footer { margin-top: auto; padding: 2rem 0; color: #6c757d; }
+    </style>
+</head>
+
+<body>
+
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-6">
+                
+                <!-- Pannello Comandi -->
+                <div class="card main-card p-4 mb-4 text-center">
+                    <h2 class="fw-bold text-primary mb-1">🛒 PEWEX TRACKER</h2>
+                    <p class="text-muted small mb-4">Registro Personale - Condivisibile</p>
+                    
+                    <div class="mb-4 text-start">
+                        <label class="form-label small fw-bold text-secondary">NOME DIPENDENTE</label>
+                        <input type="text" id="empName" class="form-control form-control-lg shadow-sm" placeholder="Es: Salvatore 😉" style="border-radius: 12px;">
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-6"><button id="btnIn" class="btn btn-success btn-action w-100 shadow-sm">ENTRATA</button></div>
+                        <div class="col-6"><button id="btnOut" class="btn btn-danger btn-action w-100 shadow-sm">USCITA</button></div>
+                    </div>
+                    <div id="liveClock" class="mt-3 fw-bold text-secondary fs-5">--:--:--</div>
+                </div>
+
+                <!-- Tabella Storico -->
+                <div class="bg-white rounded-4 shadow-sm p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3 px-2">
+                        <h6 class="fw-bold m-0 text-secondary text-uppercase">Cronologia</h6>
+                        <button id="btnExport" class="btn btn-dark btn-sm rounded-pill px-4 fw-bold shadow-sm">📥 EXCEL</button>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light small">
+                                <tr><th>Data</th><th>In</th><th>Out</th><th class="text-end">Durata</th></tr>
+                            </thead>
+                            <tbody id="logTable" class="small"></tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-3">
+                        <button id="btnClear" class="btn btn-link btn-sm text-danger text-decoration-none opacity-50">Svuota Registro</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center">
+        <hr class="w-25 mx-auto mb-3 opacity-25">
+        <p class="mb-1">Creato da <strong>Fiderana Gabriel</strong></p>
+        <p style="font-size: 0.7rem;">💾 Dati privati salvati solo nel tuo browser.</p>
+    </footer>
+
+    <!-- Bootstrap 5.3.3 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <script>
+        let logs = JSON.parse(localStorage.getItem('pewex_vFinal')) || [];
+        const empInput = document.getElementById('empName');
+        empInput.value = localStorage.getItem('pewex_user_vFinal') || '';
+
+        // Salva nome automaticamente
+        empInput.addEventListener('input', () => {
+            localStorage.setItem('pewex_user_vFinal', empInput.value);
+        });
+
+        // Orologio
+        setInterval(() => {
+            document.getElementById('liveClock').innerText = new Date().toLocaleTimeString('it-IT');
+        }, 1000);
+
+        function updateUI() {
+            const table = document.getElementById('logTable');
+            table.innerHTML = '';
+            [...logs].reverse().forEach(e => {
+                table.innerHTML += `<tr>
+                    <td class="fw-bold">${e.date}</td>
+                    <td><span class="badge bg-success-subtle text-success badge-time">${e.in}</span></td>
+                    <td><span class="badge bg-danger-subtle text-danger badge-time">${e.out || '--:--'}</span></td>
+                    <td class="text-end fw-bold text-primary">${e.duration || '-'}</td>
+                </tr>`;
+            });
+            localStorage.setItem('pewex_vFinal', JSON.stringify(logs));
+        }
+
+        document.getElementById('btnIn').addEventListener('click', () => {
+            if (logs.length > 0 && !logs[logs.length - 1].out) return alert("Hai già una sessione aperta!");
+            const d = new Date();
+            logs.push({
+                date: d.toLocaleDateString('it-IT'),
+                in: d.toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit', second:'2-digit'}),
+                out: null, duration: null, start: d.getTime()
+            });
+            updateUI();
+        });
+
+        document.getElementById('btnOut').addEventListener('click', () => {
+            const last = logs[logs.length - 1];
+            if (!last || last.out) return alert("Timbra prima l'entrata!");
+            const d = new Date();
+            last.out = d.toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+            const diff = d.getTime() - last.start;
+            const h = Math.floor(diff / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+            last.duration = `${h}h ${m}m ${s}s`;
+            updateUI();
+        });
+
+        document.getElementById('btnExport').addEventListener('click', () => {
+            if (typeof XLSX === 'undefined') return alert("Libreria Excel non caricata!");
+            if (logs.length === 0) return alert("Nulla da esportare!");
+            
+            const nomeFile = empInput.value.trim().replace(/\s+/g, '_') || "Dipendente";
+            const dataExport = logs.map(l => ({
+                Dipendente: empInput.value || "Non specificato",
+                Data: l.date, Entrata: l.in, Uscita: l.out, Durata: l.duration
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(dataExport);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Presenze");
+            XLSX.writeFile(wb, `Pewex_${nomeFile}_Report.xlsx`);
+        });
+
+        document.getElementById('btnClear').addEventListener('click', () => {
+            if(confirm("Vuoi azzerare il tuo registro personale?")) { logs = []; updateUI(); }
+        });
+
+        updateUI();
+    </script>
+</body>
+</html>
